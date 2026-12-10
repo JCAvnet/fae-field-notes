@@ -1,0 +1,91 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Still getting headaches migrating from Altera to AMD? | FAE Field Notes_</title><meta name="description" content="Moving from Quartus to Vivado can mean rebuilding vendor-specific IP, adapting embedded software and proving the design on real hardware. Here's how we migrated an Altera DE1-SoC design to AMD Kria KV260 with AMD Ross Agentic AI."><meta name="theme-color" content="#041646"><link rel="canonical" href="https://jcavnet.github.io/fae-field-notes/issues/still-getting-headaches-migrating-altera-amd/"><link rel="icon" type="image/svg+xml" href="/fae-field-notes/favicon.svg"><link rel="alternate" type="application/rss+xml" title="FAE Field Notes_" href="/fae-field-notes/rss.xml"><meta property="og:site_name" content="FAE Field Notes_"><meta property="og:type" content="article"><meta property="og:title" content="Still getting headaches migrating from Altera to AMD?"><meta property="og:description" content="Moving from Quartus to Vivado can mean rebuilding vendor-specific IP, adapting embedded software and proving the design on real hardware. Here's how we migrated an Altera DE1-SoC design to AMD Kria KV260 with AMD Ross Agentic AI."><meta property="og:url" content="https://jcavnet.github.io/fae-field-notes/issues/still-getting-headaches-migrating-altera-amd/"><meta property="og:image" content="https://jcavnet.github.io/fae-field-notes/_astro/de1soc-to-kv260-hardware-migration.C27d4eG0_Z6ozMl.jpeg"><meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="/fae-field-notes/_astro/Base.BdNhyWhY.css"></head><body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="wrap"><a class="brand" href="/fae-field-notes/" aria-label="FAE Field Notes home"><span class="wordmark">FAE Field Notes<span class="cursor" aria-hidden="true">_</span></span></a><nav class="site-nav" aria-label="Main"><ul><li><a href="/fae-field-notes/">Latest</a></li><li><a href="/fae-field-notes/#archive">Archive</a></li><li><a href="/fae-field-notes/about/">About</a></li></ul></nav></div></header><main id="main" tabindex="-1"><article><header class="issue-hero issue-hero--title-card"><div class="wrap"><p class="kicker"><span class="slash" aria-hidden="true">/</span> ISSUE #4 · <time datetime="2026-12-09">9 December 2026</time></p><h1>Still getting headaches migrating from Altera to AMD?</h1><p class="summary">Moving from Quartus to Vivado can mean rebuilding vendor-specific IP, adapting embedded software and proving the design on real hardware. Here&#39;s how we migrated an Altera DE1-SoC design to AMD Kria KV260 with AMD Ross Agentic AI.</p></div></header><div class="wrap"><div class="issue-layout"><div class="issue-main"><div class="prose"><p>G’day!</p>
+<p>Moving from Quartus to Vivado can mean rebuilding vendor-specific intellectual property (IP), adapting embedded software, learning new tools and proving that the migrated design still works on real hardware.</p>
+<p>With <strong>AMD Ross™ Agentic AI</strong> and an AI coding assistant such as Claude Code, engineers can access AMD design knowledge, interact with Vivado and accelerate their migration workflow.</p>
+<h2 id="meet-the-amd-kria-kv260">Meet the AMD Kria KV260</h2>
+<p>The KV260 Vision AI Starter Kit pairs a Kria K26 system-on-module (SOM), based on a Zynq UltraScale+ multiprocessor system-on-chip (MPSoC), with a vision-focused carrier board. It gives developers a practical platform for moving existing field programmable gate array (FPGA) logic and embedded Linux applications to AMD without first designing a custom board.</p>
+<figure><img alt="Hardware migration: original Altera DE1-SoC board on the left, green arrow pointing to the AMD Kria KV260 starter kit on the right." loading="lazy" decoding="async" width="1200" height="480" src="/fae-field-notes/_astro/de1soc-to-kv260-hardware-migration.C27d4eG0_Z1zqjKD.webp"><figcaption>Hardware migration: original Altera DE1-SoC board on the left, green arrow pointing to the AMD Kria KV260 starter kit on the right.</figcaption></figure>
+<p><em>DE1-SoC to KV260 — the original project setup and the AMD target platform. Image sources: <a href="https://github.com/karthikeyan-designs/fpga-solar-panel-fault-detection/blob/main/docs/de1soc_setup.jpeg">original GitHub project</a> · <a href="https://xilinx.github.io/kria-apps-docs/kv260/2021.1/build/html/index.html">AMD/Xilinx KV260 documentation</a></em></p>
+<ul>
+<li><strong>Processing:</strong> quad-core Arm Cortex-A53 application processors and programmable logic.</li>
+<li><strong>Memory and acceleration:</strong> 4 GB DDR4, 256K system logic cells and about 1,200 digital signal processing (DSP) slices.</li>
+<li><strong>Connectivity:</strong> MIPI (Mobile Industry Processor Interface) and USB camera connections, Gigabit Ethernet, HDMI and DisplayPort; microSD for secondary boot.</li>
+</ul>
+<p>For this demonstration, the Arm/Linux side feeds image data to the FPGA Sobel accelerator and displays the output. The camera and dedicated video-codec capabilities are available on the board but are not part of this port. <a href="https://www.amd.com/en/products/system-on-modules/kria/k26/kv260-vision-starter-kit.html">Explore the KV260 starter kit</a> · <a href="https://docs.amd.com/r/en-US/ds986-kv260-starter-kit/Product-Details">Hardware specifications (DS986)</a>.</p>
+<h2 id="from-altera-de1-soc-to-amd-kria-kv260">From Altera DE1-SoC to AMD Kria KV260</h2>
+<p>In our recent demonstration, we migrated a solar-panel Sobel edge-detection design using our AI-assisted engineering workflow with Vivado MCP (Model Context Protocol). We rebuilt the FPGA system, ported the embedded software and validated the complete application on a physical KV260 board.</p>
+<h2 id="what-changed-in-the-migration">What changed in the migration?</h2>
+<p>We kept the Sobel algorithm and register-level interface unchanged in behaviour, while replacing vendor-specific system IP and adapting the processor software. This is what the actual 1:1 port looked like:</p>
+<p><em>DE1-SoC to KV260 — mappings used in our demonstration. HPS: hard processor system; PS and PL: processing system and programmable logic; Avalon-MM: Avalon memory-mapped; AXI: Advanced eXtensible Interface; PIO and GPIO: parallel and general-purpose input/output; RTL: register-transfer level.</em></p>
+<div class="table-scroll" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Altera DE1-SoC</th>
+<th>AMD Kria KV260</th>
+<th>Migration action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Cyclone V HPS / dual Cortex-A9</strong></td>
+<td>Zynq UltraScale+ PS / quad Cortex-A53</td>
+<td>Rebuild processor system; recompile C for AArch64.</td>
+</tr>
+<tr>
+<td><strong>Quartus Platform Designer (Qsys)</strong></td>
+<td>Vivado IP Integrator</td>
+<td>Recreate the block design with the KV260 board preset.</td>
+</tr>
+<tr>
+<td><strong>Avalon-MM + lightweight HPS bridge</strong></td>
+<td>AXI SmartConnect + PS-to-PL AXI</td>
+<td>Rebuild the interconnect and update the address map.</td>
+</tr>
+<tr>
+<td><strong>Three Avalon PIOs</strong></td>
+<td>Three AXI GPIOs</td>
+<td>Preserve pixel input, valid and output behaviour; check timing.</td>
+</tr>
+<tr>
+<td><strong>50 MHz board clock and reset</strong></td>
+<td>PS-generated 50 MHz PL clock and Processor System Reset</td>
+<td>Retain the clock rate and adapt reset integration.</td>
+</tr>
+<tr>
+<td><strong>Verilog Sobel RTL</strong></td>
+<td>Reusable RTL module in Vivado</td>
+<td>Keep the algorithm; verify cycle-by-cycle against the reference.</td>
+</tr>
+<tr>
+<td><strong>ARMv7 C / memory-mapped I/O</strong></td>
+<td>AArch64 C / memory-mapped AXI GPIO</td>
+<td>Adapt register offsets and write ordering; rebuild Linux software.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Why start with equivalence?</strong> We retained the 50 MHz clock and existing register protocol, then checked the migrated RTL, post-route netlist and real board against a bit-true model. AXI-Stream and direct memory access (DMA) are possible future optimisations, not results of this demonstration.</p>
+<div class="stats"><div class="stat"><strong class="stat-value">19/19</strong><span class="stat-label">Reference pixel checks passed</span></div><div class="stat"><strong class="stat-value">16/16</strong><span class="stat-label">Images bit-exact to model</span></div><div class="stat"><strong class="stat-value">3</strong><span class="stat-label">Validated boot flows</span></div></div>
+<figure><img alt="Actual KV260 FPGA outputs — each pair shows the original greyscale input (left) and the generated edge map (right)." loading="lazy" decoding="async" width="1636" height="872" src="/fae-field-notes/_astro/kv260-sobel-edge-outputs.DZS3CKG6_1ku6Pm.webp"><figcaption>Actual KV260 FPGA outputs — each pair shows the original greyscale input (left) and the generated edge map (right).</figcaption></figure>
+<p>We validated it with bare-metal JTAG (Joint Test Action Group), Linux over JTAG and Linux from SD card, including live DisplayPort output.</p>
+<p><a href="https://github.com/karthikeyan-designs/fpga-solar-panel-fault-detection">Original Altera DE1-SoC project on GitHub →</a></p>
+<h2 id="try-amd-ross-on-your-next-design">Try AMD Ross on your next design</h2>
+<p>You can get started with your preferred AI assistant and your existing licensed AMD development tools.</p>
+<p><strong>1. Install Ross</strong></p>
+<p>Install Vivado or Vitis as needed. For VS Code, download the Vivado AI extension (<code>.vsix</code>) and install it in your integrated development environment (IDE). For Claude Code or another command-line interface (CLI) agent, download the standalone Vivado MCP server and follow the repository’s configuration instructions.</p>
+<p><a href="https://www.amd.com/en/support/downloads/ross-agentic-ai.html">Download AMD Ross →</a> · <a href="https://www.youtube.com/watch?v=Raa4CH5y-iM">Watch setup video</a></p>
+<p><strong>2. Run your first workflow</strong></p>
+<p>Open a design project in your AI assistant. For a CLI setup, configure AMD documentation search and install the Ross skills using the GitHub guide. Then try a natural-language request:</p>
+<p>“Review my existing Quartus project, identify vendor-specific IP and propose an equivalent AMD Vivado migration plan with a verification strategy.”</p>
+<p>Once your Vivado project is ready, try asking Ross to run RTL simulation or review timing and utilisation reports. Review the results against your design requirements.</p>
+<h2 id="useful-resources">Useful resources</h2>
+<ul>
+<li><a href="https://www.amd.com/en/products/software/ross-agentic-ai.html">AMD Ross product page</a></li>
+<li><a href="https://github.com/xilinx/ross-ai-assistant">AMD Ross GitHub — installation guide, agent skills and examples</a><br>
+<a href="https://github.com/xilinx/ross-ai-assistant">https://github.com/xilinx/ross-ai-assistant</a></li>
+<li><a href="https://ross.amd.com/chat#setup">AMD documentation search setup</a></li>
+<li><a href="https://www.youtube.com/watch?v=18haKsWnrBQ">Using the MCP servers — video tutorial</a></li>
+<li><a href="https://www.amd.com/content/dam/amd/en/documents/products/software-tools/amd-ross-agentic-ai-assistant-product-overview.pdf">Ross product overview (PDF)</a></li>
+</ul>
+<h2 id="have-an-existing-altera-design">Have an existing Altera design?</h2>
+<p>Interested in the migration source code? Contact me, Jason Yin, AMD Field Applications Engineer, at <a href="mailto:wei.yin@avnet.com">wei.yin@avnet.com</a>, and we can share the code from our demonstration. The AMD and Avnet engineering teams can also provide migration support and arrange a technical session tailored to your application.</p>
+<p><strong><a href="mailto:wei.yin@avnet.com?subject=AMD%20Ross%20migration%20code%20and%20support">Request migration code or support →</a></strong></p>
+</div><ul class="tag-list" aria-label="Tags"><li><a class="tag" href="/fae-field-notes/tags/ross/">#ross</a></li><li><a class="tag" href="/fae-field-notes/tags/agentic-ai/">#agentic-ai</a></li><li><a class="tag" href="/fae-field-notes/tags/migration/">#migration</a></li><li><a class="tag" href="/fae-field-notes/tags/kria/">#kria</a></li><li><a class="tag" href="/fae-field-notes/tags/kv260/">#kv260</a></li><li><a class="tag" href="/fae-field-notes/tags/vivado/">#vivado</a></li></ul></div><aside class="issue-rail" aria-label="About this issue"><section class="rail-card author-card band" aria-labelledby="author-name"><div class="author-who"><span class="avatar" aria-hidden="true">JY</span><div><h2 class="author-name" id="author-name">Jason Yin</h2><p class="author-role">AMD Field Applications Engineer, Avnet</p></div></div><p class="author-cta">Want to try it with your project? Talk to me.</p><a class="button" href="mailto:wei.yin@avnet.com?subject=FAE%20Field%20Notes%3A%20Still%20getting%20headaches%20migrating%20from%20Altera%20to%20AMD%3F">Email Jason</a></section><nav class="rail-card" aria-labelledby="rail-contents"><h2 class="rail-label" id="rail-contents">In this issue</h2><ul class="rail-toc"><li><a href="#meet-the-amd-kria-kv260">Meet the AMD Kria KV260</a></li><li><a href="#from-altera-de1-soc-to-amd-kria-kv260">From Altera DE1-SoC to AMD Kria KV260</a></li><li><a href="#what-changed-in-the-migration">What changed in the migration?</a></li><li><a href="#try-amd-ross-on-your-next-design">Try AMD Ross on your next design</a></li><li><a href="#useful-resources">Useful resources</a></li><li><a href="#have-an-existing-altera-design">Have an existing Altera design?</a></li></ul></nav><p class="rail-meta">By <strong>Jason Yin</strong> · <time datetime="2026-12-09">9 December 2026</time> · 4 min read</p></aside></div></div></article></main><footer class="site-footer"><div class="wrap"><p><span class="slash" aria-hidden="true">/</span>FAE Field Notes_ · a personal project of the ANZ AMD FAE team at Avnet</p><p class="disclaimer">FAE Field Notes is an independent, personal project by the ANZ Avnet AMD FAE team. It is not an official AMD or Avnet publication, and the views are the authors&#39; own. AMD and Avnet are trademarks of their respective owners.</p></div></footer></body></html>
